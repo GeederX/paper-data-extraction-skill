@@ -1,8 +1,8 @@
 """
 Stage 1: PDF to Markdown Converter (Table-Aware)
 
-Uses pymupdf4llm to convert PDFs to markdown while preserving table structure.
-This ensures genotype tables remain readable for the LLM extraction stage.
+Uses pymupdf4llm to convert PDFs to markdown while preserving table structure,
+so data tables stay readable (and quotable as evidence) for the extraction stage.
 
 Usage:
     python pdf_to_markdown.py /path/to/project

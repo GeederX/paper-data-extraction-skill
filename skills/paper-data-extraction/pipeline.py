@@ -67,11 +67,22 @@ def run_stage1(workdir: Path):
 
 
 def print_instructions(workdir: Path):
+    schema_file = workdir / "schema.json"
+    if schema_file.exists():
+        schema_line = f"  Schema:            {schema_file}"
+    else:
+        schema_line = (
+            f"  Schema:            MISSING — write {schema_file} before screening/extraction\n"
+            f"                     template: {SCRIPT_DIR / 'schema.template.json'}\n"
+            f"                     examples: {SCRIPT_DIR / 'examples'}"
+        )
+
     print(f"""
 ======================================================================
   Stage 1 Complete! Markdown files are in {workdir}/markdown/
+{schema_line}
 
-  Next: The agent will perform Stage 2 (Screening) and Stage 3 (Extraction).
+  Next: the agent performs Stage 2 (Screening) and Stage 3 (Extraction).
   No external API key needed — the agent IS the LLM.
 
   For agent use, import paper_utils from the skill directory:
@@ -81,34 +92,36 @@ def print_instructions(workdir: Path):
     pu.init("{workdir}")
 
   Key functions:
-    pu.get_pending_screening()      → [(filename, verdict_or_None), ...]
+    pu.get_extraction_spec()        → record types, fields and rules as prompt text
+    pu.schema_template()            → blank schema to fill in from the user's topic
+    pu.write_schema(path, schema)   → validate + write a task schema
+    pu.get_pending_screening()      → [(filename, verdict_or_None), ...] ([] if disabled)
     pu.save_screening(fn, verdict, reason)
-    pu.get_pending_extraction()     → [(filename, verdict), ...]
-    pu.save_extraction(fn, data)    → data = [{{"case_genotype_1": 45, ...}}, ...]
-    pu.build_csv()                  → exports CSV
-    pu.validate_and_report()        → runs validation
+    pu.get_pending_extraction()     → [(filename, verdict_or_None), ...]
+    pu.save_extraction(fn, data)    → data = {{"<record_type>": [{{...}}, ...]}} or [{{...}}]
+    pu.build_csv()                  → one CSV per record type + combined CSV
+    pu.validate_and_report()        → schema/type/rule validation report
     pu.markdown_path(fn)            → returns Path to markdown file
 
   Workflow:
-    1. Call pu.get_pending_screening() to see which papers need screening
-    2. For each pending paper, read first ~4000 chars of markdown
-    3. Judge INCLUDE/EXCLUDE based on extraction_schema.json criteria
-    4. Call pu.save_screening(filename, verdict, reason)
+    1. Write task schema.json (from the user's topic + the template/examples)
+    2. pu.get_pending_screening() to see which papers still need screening
+    3. Read the markdown head, judge INCLUDE/EXCLUDE/DUPLICATE against the criteria
+    4. pu.save_screening(filename, verdict, reason)
     5. (Use subagents for parallelization across papers)
-    6. Call pu.get_pending_extraction() for INCLUDED papers needing extraction
-    7. For each pending paper, read full markdown
-    8. Extract genotype data per extraction_schema.json fields
-    9. Call pu.save_extraction(filename, extracted_records)
-    10. (Use subagents for parallelization)
-    11. Call pu.build_csv() and pu.validate_and_report()
-    12. CSV is at {workdir}/results/summary/extracted_data.csv
+    6. pu.get_pending_extraction() for papers needing extraction
+    7. Read the full markdown, extract records per record type, attach _evidence
+    8. pu.save_extraction(filename, records)
+    9. (Use subagents for parallelization)
+    10. pu.build_csv() and pu.validate_and_report()
+    11. Per-type CSVs: {workdir}/results/summary/csv/, combined: {workdir}/results/summary/extracted_data.csv
 ======================================================================""")
 
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print("Usage: python pipeline.py <workdir>")
-        print("  workdir — project directory containing papers/")
+        print("  workdir — project directory containing papers/ and schema.json")
         sys.exit(1)
 
     workdir = Path(sys.argv[1]).resolve()

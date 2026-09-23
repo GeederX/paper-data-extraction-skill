@@ -1,0 +1,56 @@
+{
+  "task_name": "ML Benchmark Results",
+  "task_description": "Extract reported benchmark scores and the training setup of models evaluated on public datasets, to build a cross-paper comparison table.",
+
+  "screening": {
+    "enabled": false,
+    "criteria": []
+  },
+
+  "extraction": {
+    "provenance": true,
+    "instructions": [
+      "Screening is disabled: every paper in the corpus is on-topic, extract from each one.",
+      "Emit one benchmark_result record per (model, dataset, metric) triple — main tables only, skip ablations unless the schema says otherwise.",
+      "Emit training_setup records for the resources the paper reports (parameter count, hardware).",
+      "A paper that reports no usable numbers gets a single error record instead of invented values."
+    ],
+    "record_types": {
+      "benchmark_result": {
+        "description": "One record per (model, dataset, metric) score reported in the main results table.",
+        "fields": {
+          "model": {"type": "string", "required": true, "description": "Model name as written in the paper"},
+          "dataset": {"type": "string", "required": true, "description": "Evaluation dataset"},
+          "metric": {"type": "string", "required": true, "description": "Metric name, e.g. \"accuracy\", \"F1\""},
+          "value": {"type": "number", "required": true, "description": "Reported score"},
+          "split": {"type": "string", "description": "Which split the score is on: dev or test"},
+          "params_millions": {"type": "number", "unit": "M", "description": "Model size in millions of parameters"}
+        }
+      },
+      "training_setup": {
+        "description": "One record per training/evaluation resource statement (hardware, data volumes).",
+        "fields": {
+          "hardware": {"type": "string", "description": "Accelerator description, e.g. \"8x A100 80GB\""},
+          "train_size": {"type": "integer", "description": "Number of training examples"},
+          "dev_size": {"type": "integer", "description": "Number of dev examples"},
+          "test_size": {"type": "integer", "description": "Number of test examples"},
+          "total_size": {"type": "integer", "description": "Total dataset size as reported"}
+        }
+      }
+    }
+  },
+
+  "validation": {
+    "rules": [
+      {"type": "enum", "field": "split", "allowed": ["dev", "test"], "record_type": "benchmark_result"},
+      {"type": "range", "field": "value", "min": 0, "max": 100, "record_type": "benchmark_result"},
+      {
+        "type": "sum_check",
+        "record_type": "training_setup",
+        "fields": ["train_size", "dev_size", "test_size"],
+        "total_field": "total_size",
+        "tolerance": 0
+      }
+    ]
+  }
+}

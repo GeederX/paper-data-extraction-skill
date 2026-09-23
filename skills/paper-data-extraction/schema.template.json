@@ -1,0 +1,28 @@
+{
+  "task_name": "",
+  "task_description": "",
+  "screening": {
+    "enabled": true,
+    "criteria": []
+  },
+  "extraction": {
+    "provenance": true,
+    "instructions": [],
+    "record_types": {
+      "record_type_name": {
+        "description": "",
+        "fields": {
+          "field_name": {
+            "type": "string",
+            "required": false,
+            "unit": null,
+            "description": ""
+          }
+        }
+      }
+    }
+  },
+  "validation": {
+    "rules": []
+  }
+}

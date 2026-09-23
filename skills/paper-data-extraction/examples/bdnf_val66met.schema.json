@@ -1,0 +1,80 @@
+{
+  "task_name": "BDNF Val66Met Meta-Analysis",
+  "task_description": "Extract genotype distribution data for the BDNF Val66Met (rs6265/G196A) polymorphism from case-control studies of major depressive disorder for meta-analysis.",
+
+  "screening": {
+    "enabled": true,
+    "criteria": [
+      "INCLUDE ONLY if ALL of:",
+      "1. Original case-control study (not review, not meta-analysis)",
+      "2. Reports genotype counts for BDNF Val66Met/rs6265/G196A polymorphism",
+      "3. Has both MDD/depression cases AND healthy controls",
+      "4. Provides per-genotype subject counts (e.g. Val/Val, Val/Met, Met/Met OR GG, GA, AA)",
+      "",
+      "EXCLUDE if ANY of:",
+      "- Review, meta-analysis, editorial, or commentary",
+      "- Animal or in-vitro study",
+      "- Only antidepressant treatment response without baseline genotype counts",
+      "- Only serum BDNF levels without genotype distribution",
+      "- Only allele frequencies (no genotype counts)",
+      "- Different disorder (bipolar, schizophrenia) without separate MDD data",
+      "- Only brain imaging without genotype counts",
+      "",
+      "DUPLICATE if the study population is already covered by another included paper (state which one)."
+    ]
+  },
+
+  "extraction": {
+    "provenance": true,
+    "instructions": [
+      "Find the table that reports genotype counts for cases (MDD/depression) and controls (healthy).",
+      "Emit one record per independent study population reported in the paper.",
+      "Preserve the EXACT genotype notation used in the paper in genotype_model.",
+      "Use null for values the paper does not report — never 0 and never \"N/A\".",
+      "Double-check every number against the source table."
+    ],
+    "record_types": {
+      "genotype_distribution": {
+        "description": "One record per study population with case/control genotype counts.",
+        "fields": {
+          "snp_id": {"type": "string", "required": true, "description": "SNP identifier, e.g. \"rs6265\""},
+          "phenotype": {"type": "string", "required": true, "description": "Diagnosis studied, e.g. \"Major Depressive Disorder\""},
+          "ethnicity": {"type": "string", "description": "Study population ethnicity"},
+          "diagnosis_criteria": {"type": "string", "description": "Diagnostic criteria, e.g. \"DSM-IV\""},
+          "source": {"type": "string", "description": "Control source: \"Population-based\" or \"Hospital-based\""},
+          "genotype_model": {"type": "string", "description": "Genotype naming used in the paper, e.g. \"GG, GA, AA\""},
+          "case_genotype_1": {"type": "integer", "required": true, "description": "Case count for genotype 1"},
+          "case_genotype_2": {"type": "integer", "required": true, "description": "Case count for genotype 2"},
+          "case_genotype_3": {"type": "integer", "required": true, "description": "Case count for genotype 3"},
+          "case_total": {"type": "integer", "required": true, "description": "Total cases"},
+          "control_genotype_1": {"type": "integer", "required": true, "description": "Control count for genotype 1"},
+          "control_genotype_2": {"type": "integer", "required": true, "description": "Control count for genotype 2"},
+          "control_genotype_3": {"type": "integer", "required": true, "description": "Control count for genotype 3"},
+          "control_total": {"type": "integer", "required": true, "description": "Total controls"},
+          "hwe_pvalue": {"type": "number", "description": "Hardy-Weinberg equilibrium p-value if reported"},
+          "notes": {"type": "string", "description": "Anything a reviewer must know about this record"}
+        }
+      }
+    }
+  },
+
+  "validation": {
+    "rules": [
+      {"type": "regex", "field": "snp_id", "pattern": "^rs\\d+$"},
+      {"type": "enum", "field": "source", "allowed": ["Population-based", "Hospital-based"]},
+      {"type": "range", "field": "hwe_pvalue", "min": 0, "max": 1},
+      {
+        "type": "sum_check",
+        "fields": ["case_genotype_1", "case_genotype_2", "case_genotype_3"],
+        "total_field": "case_total",
+        "tolerance": 2
+      },
+      {
+        "type": "sum_check",
+        "fields": ["control_genotype_1", "control_genotype_2", "control_genotype_3"],
+        "total_field": "control_total",
+        "tolerance": 2
+      }
+    ]
+  }
+}
